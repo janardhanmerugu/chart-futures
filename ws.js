@@ -39,8 +39,9 @@ function connectWS() {
       document.getElementById('connectBtn').disabled    = true;
       document.getElementById('disconnectBtn').disabled = false;
       document.getElementById('saveTokenBtn').disabled  = false;
+      document.getElementById('fetchTokenBtn').disabled = false;
       renderActiveSubscriptions([]);
-      showAlert('info','✅ Connected! Paste your token and click Save Token.');
+      showAlert('info','✅ Connected! Enter your token and server password to save or fetch.');
       if (tpsTmr) clearInterval(tpsTmr);
       tpsTmr = setInterval(() => {
         const el = document.getElementById('s-tps');
@@ -71,7 +72,7 @@ function connectWS() {
 
     if (t === 'auth_ok') {
       setTok(true,'✅ Token accepted!'); setStatus('live','● READY');
-      showAlert('ok','✅ Token saved! Pick symbol and click ▶ Load');
+      showAlert('ok','✅ Token accepted. Pick symbol and click ▶ Load');
       if (wsReconnectPending) {
         wsReconnectPending = false;
         if (selSym) {
@@ -81,6 +82,20 @@ function connectWS() {
           }));
         }
       }
+    }
+    else if (t === 'token_saved') {
+      document.getElementById('token-store-password').value = '';
+      showAlert('ok','✅ Token saved on the server.');
+    }
+    else if (t === 'saved_token') {
+      document.getElementById('token-input').value = msg.token;
+      sessionStorage.removeItem('upstox_token');
+      tokSaved = false;
+      document.getElementById('loadBtn').disabled = true;
+      setTok(null,'Token fetched. Click Save on Server to authenticate.');
+    }
+    else if (t === 'token_store_error') {
+      showAlert('err','⚠ '+msg.message,false);
     }
     else if (t === 'auth_fail') {
       bubbleRefreshAfterReconnect = false;
@@ -238,6 +253,7 @@ function connectWS() {
       document.getElementById('connectBtn').disabled    = false;
       document.getElementById('disconnectBtn').disabled = true;
       document.getElementById('saveTokenBtn').disabled  = true;
+      document.getElementById('fetchTokenBtn').disabled = true;
       document.getElementById('loadBtn').disabled       = true;
       if(tpsTmr){clearInterval(tpsTmr);tpsTmr=null;}
       if (replayState !== 'idle') setReplayState('idle', 'Disconnected.');
